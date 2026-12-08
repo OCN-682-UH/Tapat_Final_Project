@@ -1,2 +1,55 @@
-# Tapat_Final_Project
-Purpose of this repository is for nutrient surrogacy modeling exploration for selected watersheds on Oahu
+# Nutrient Surrogacy Modeling Exploration
+The purpose of this repository is for nutrient surrogacy modeling exploration for selected watersheds (Kawa and Kaneohe stream) on Oahu.
+
+Created by: Gabby Tapat
+
+Created on: 2026-12-08
+
+Link to report: https://01a256c5-1f4a-caea-0e5d-c761ead79f88.share.connect.posit.cloud/
+Link to data pull for Kawa: https://01a256e0-5e3d-f5fd-43ac-685dd2eeba91.share.connect.posit.cloud/
+Link to data pull for Kaneohe: https://01a256d9-2aab-d5a2-5451-926f8c3df122.share.connect.posit.cloud/
+
+## Data Source
+U.S. Geological Survey, 2026, Kaneohe Str blw Kamehameha Hwy, Oahu, 16274100, in USGS Water Data for the Nation: U.S. Geological Survey National Water Information System database, accessed [11/30/2026], at https://doi.org/10.5066/F7P55KJN.
+
+U.S. Geological Survey, 2026,Kawa Str at Kaneohe, Oahu,16265000, in USGS Water Data for the Nation: U.S. Geological Survey National Water Information System database, accessed [11/30/2026], at https://doi.org/10.5066/F7P55KJN.
+
+U.S. Geological Survey, 2026, Discrete sample data for monitoring locations USGS-16274100 and USGS-16265000 USGS Water Data for the Nation: U.S. Geological Survey National Water Information System database, accessed [11/30/2026], at https://doi.org/10.5066/F7P55KJN.
+
+## Repository Structure
+```text
+/Tapat_Final_Project
+├── /data
+│   ├── /kaneohe
+│   │   ├── /raw
+│   └── kaneohe_cont.rds
+│   └── kaneohe_discrete.rds
+│   │   ├── /processed
+│   └── kaneohe_discrete_filtered.rds 
+│   └── kaneohe_wide.rds
+│   ├── /kawa
+│   │   ├── /raw
+│   └── kawa_cont.rds
+│   └── kawa_discrete.rds
+│   │   ├── /processed 
+│   └── kawa_discrete_filtered.rds 
+│   └── kawa_wide.rds
+├── /scripts
+│   └── data_pull_kaneohe.qmd
+│   └── data_pull_kawa.qmd
+│   └── function.R
+│   └── modeling.qmd
+├── /outputs
+│   └── hydrograph_kaneohe.png
+│   └── hydrograph_kawa.png
+│   └── test_kaneoheN.png
+│   └── test_kaneoheP.png
+│   └── test_kawaN.png
+│   └── test_kawaP.png
+└── README.md    
+```
+## How to reproduce work for outputs
+1. Clone git hub repository in RStudio
+2. Run data_pull_kawa.qmd
+3. Run data_pull_kaneohe.qmd
+4. Run modeling.qmd
