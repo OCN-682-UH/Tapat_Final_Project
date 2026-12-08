@@ -31,6 +31,8 @@ Two adjacent, perennial streams draining into Kāneʻohe Bay were selected becau
 
 - **Kawa Stream (USGS-16265000):** Drainage area of 1.13 square miles.
 
+![Study sites of Kawa and Kaneohe waterhseds](images/Layout.jpg)
+
 **Dataset**
 
 Publicly available metadata and records for continuous monitors and discrete samples were retrieved from USGS servers using the dataRetrieval package in R:
