@@ -23,7 +23,8 @@ U.S. Geological Survey, 2026, Discrete sample data for monitoring locations USGS
 **Disclaimer:** This information is preliminary or provisional and is subject to revision. It is being provided to meet the need for timely best science. The information has not received final approval by the U.S. Geological Survey (USGS) and is provided on the condition that neither the USGS nor the U.S. Government shall be held liable for any damages resulting from the authorized or unauthorized use of the information.
 
 ## Repository Structure
-- /data -> raw is pulled straight from USGS servers (one for continuous data and one for the discrete data); processed is used for the modeling.qmd (one for continuous data and one for the discrete data)
+- /data/raw is pulled straight from USGS servers (one for continuous data and one for the discrete data)
+- /data/processed is used for the modeling.qmd (one for continuous data and one for the discrete data)
 - /scripts -> data_pull_... for extracting data from USGS servers on the respective station; function.R is for the script that will be later used in the modeling.qmd 
 - /outputs -> figures saved from the modeling.qmd
 
