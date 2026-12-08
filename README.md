@@ -18,6 +18,8 @@ U.S. Geological Survey, 2026,Kawa Str at Kaneohe, Oahu,16265000, in USGS Water D
 
 U.S. Geological Survey, 2026, Discrete sample data for monitoring locations USGS-16274100 and USGS-16265000 USGS Water Data for the Nation: U.S. Geological Survey National Water Information System database, accessed [11/30/2026], at https://doi.org/10.5066/F7P55KJN.
 
+Disclaimer: This information is preliminary or provisional and is subject to revision. It is being provided to meet the need for timely best science. The information has not received final approval by the U.S. Geological Survey (USGS) and is provided on the condition that neither the USGS nor the U.S. Government shall be held liable for any damages resulting from the authorized or unauthorized use of the information.
+
 ## Repository Structure
 ```text
 /Tapat_Final_Project
