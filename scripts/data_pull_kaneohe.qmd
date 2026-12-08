@@ -83,10 +83,10 @@ kaneohe_list <- time_df |>
       time = c(start, end))
   )
 
-kaneohe_cont <- list_rbind(kaneohe_list) |>
-  write_csv(here("data", "kaneohe", "raw", "kaneohe_cont.csv"))
+kaneohe_cont <- list_rbind(kaneohe_list) #|>
+  #write_csv(here("data", "kaneohe", "raw", "kaneohe_cont.csv"))
 
-saveRDS(kaneohe_cont, here("data", "kaneohe", "raw", "kaneohe_cont.rds"))
+#saveRDS(kaneohe_cont, here("data", "kaneohe", "raw", "kaneohe_cont.rds"))
 ```
 
 Turning the data into wide format (discharge and turbidity are aligned by times; dropping NAs)
@@ -107,7 +107,7 @@ kaneohe_wide <- kaneohe_cont |>
   mutate(date = as.Date(time),
          times = format(time, format = "%H:%M"))
 
-write_csv(kaneohe_wide, here("data", "kaneohe", "processed", "kaneohe_wide.csv"))
+#write_csv(kaneohe_wide, here("data", "kaneohe", "processed", "kaneohe_wide.csv"))
 saveRDS(kaneohe_wide, here("data", "kaneohe", "processed", "kaneohe_wide.rds"))
 
 #check
@@ -169,8 +169,8 @@ kaneohe_discrete <- read_waterdata_samples(
   activityMediaName = "Water",
   characteristicGroup = c("Nutrient", "Sediment")
 ) |>
-  filter(str_detect(Result_CharacteristicUserSupplied, pattern)) |>
-  write_csv(here("data", "kaneohe", "raw", "kaneohe_discrete.csv"))
+  filter(str_detect(Result_CharacteristicUserSupplied, pattern)) #|>
+  #write_csv(here("data", "kaneohe", "raw", "kaneohe_discrete.csv"))
 
 saveRDS(kaneohe_discrete, here("data", "kaneohe", "raw", "kaneohe_discrete.rds"))
 
@@ -185,8 +185,8 @@ kaneohe_discrete_filtered <- kaneohe_discrete |>
            Result_MeasureUnit,
            Activity_StartDateTime
   )) |>
-  arrange(Result_CharacteristicUserSupplied) |>
-  write_csv(here("data", "kaneohe", "processed", "kaneohe_discrete_filtered.csv"))
+  arrange(Result_CharacteristicUserSupplied) #|>
+  #write_csv(here("data", "kaneohe", "processed", "kaneohe_discrete_filtered.csv"))
 
 saveRDS(kaneohe_discrete, here("data", "kaneohe", "processed", "kaneohe_discrete_filtered.rds"))
 ```

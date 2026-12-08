@@ -84,8 +84,8 @@ kawa_list <- time_df |>
       time = c(start, end))
   )
 
-kawa_cont <-   list_rbind(kawa_list) |>
-  write_csv(here("data", "kawa", "raw", "kawa_cont.csv"))
+kawa_cont <-   list_rbind(kawa_list) #|>
+  #write_csv(here("data", "kawa", "raw", "kawa_cont.csv"))
 saveRDS(kawa_cont, here("data", "kawa", "raw", "kawa_cont.rds"))
 ```
 
@@ -108,7 +108,7 @@ kawa_wide <- kawa_cont |>
   mutate(date = as.Date(time),
          times = format(time, format = "%H:%M"))
 
-write_csv(kawa_wide, here("data", "kawa", "processed", "kawa_wide.csv"))
+#write_csv(kawa_wide, here("data", "kawa", "processed", "kawa_wide.csv"))
 saveRDS(kawa_wide, here("data", "kawa", "processed", "kawa_wide.rds"))
 
 #check
@@ -170,8 +170,8 @@ kawa_discrete <- read_waterdata_samples(
   activityMediaName = "Water",
   characteristicGroup = c("Nutrient", "Sediment")
 ) |>
-  filter(str_detect(Result_CharacteristicUserSupplied, pattern)) |>
-  write_csv(here("data", "kawa", "raw", "kawa_discrete.csv"))
+  filter(str_detect(Result_CharacteristicUserSupplied, pattern)) #|>
+  #write_csv(here("data", "kawa", "raw", "kawa_discrete.csv"))
 saveRDS(kawa_discrete, here("data", "kawa", "raw", "kawa_discrete.rds"))
 
 kawa_discrete_filtered <- kawa_discrete |>
@@ -185,8 +185,8 @@ kawa_discrete_filtered <- kawa_discrete |>
            Result_MeasureUnit,
            Activity_StartDateTime
   )) |>
-  arrange(Result_CharacteristicUserSupplied) |>
-  write_csv(here("data", "kawa", "processed", "kawa_discrete_filtered.csv"))
+  arrange(Result_CharacteristicUserSupplied) #|>
+  #write_csv(here("data", "kawa", "processed", "kawa_discrete_filtered.csv"))
 
 saveRDS(kawa_discrete_filtered, here("data", "kawa", "processed", "kawa_discrete_filtered.rds"))
 ```

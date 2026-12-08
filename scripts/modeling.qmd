@@ -77,12 +77,12 @@ Load data from previous scripts written to collect the data
 ```{r}
 #Load data
 
-kawa_discrete_filtered <- read_csv(here("data", "kawa", "processed", "kawa_discrete_filtered.csv"))
-kawa_wide <- read_csv(here("data", "kawa", "processed", "kawa_wide.csv"))
+kawa_discrete_filtered <- readRDS(here("data", "kawa", "processed", "kawa_discrete_filtered.rds"))
+kawa_wide <- readRDS(here("data", "kawa", "processed", "kawa_wide.rds"))
 
 
-kaneohe_discrete_filtered <- read_csv(here("data", "kaneohe", "processed", "kaneohe_discrete_filtered.csv"))
-kaneohe_wide  <- read_csv(here("data", "kaneohe", "processed", "kaneohe_wide.csv"))
+kaneohe_discrete_filtered <- readRDS(here("data", "kaneohe", "processed", "kaneohe_discrete_filtered.rds"))
+kaneohe_wide  <- readRDS(here("data", "kaneohe", "processed", "kaneohe_wide.rds"))
 ```
 
 Check continuous data - Kawa stream

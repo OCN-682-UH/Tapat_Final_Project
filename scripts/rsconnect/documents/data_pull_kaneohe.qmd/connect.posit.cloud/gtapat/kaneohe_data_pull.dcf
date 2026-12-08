@@ -1,0 +1,12 @@
+name: kaneohe_data_pull
+title: Kaneohe Data Pull
+username: gtapat
+account: gtapat
+server: connect.posit.cloud
+hostUrl: https://api.connect.posit.cloud/v1
+appId: 01a256d9-2aab-d5a2-5451-926f8c3df122
+bundleId:
+url: https://connect.posit.cloud/gtapat/content/01a256d9-2aab-d5a2-5451-926f8c3df122
+version: 1
+asMultiple: FALSE
+asStatic: TRUE
