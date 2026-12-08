@@ -1,0 +1,347 @@
+---
+title: "Nutrient Surrogacy Modeling Exploration"
+author: "Gabby Tapat"
+format:
+  html:
+    embed-resources: true
+    self-contained-math: true
+    code-fold: true              # code hidden by default, with a toggle button
+    code-summary: "Show code"    # customize the button label
+execute:
+  warning: false   # suppress warnings in all chunks
+  message: false   # suppress package loading messages
+editor: visual
+---
+
+## The purpose of this document is to explore the possibility of doing nutrient surrogacy modeling for Kawa and Kaneohe streams in Oahu, HI using the rloadest package.
+
+**Background**
+
+When a water body is listed as impaired under Clean Water Act §303(d), a Total Maximum Daily Load (TMDL) is established to set restoration targets. To ensure regulatory compliance and guide restoration planning, water resource managers must monitor incoming pollutants. While manual, discrete water sampling tracks compliance, it can be cost-prohibitive and lacks the immediacy of real-time monitoring.
+
+To aid this issue, the U.S. Geological Survey (USGS) has developed surrogacy models that predict suspended sediment and nutrient concentrations in real time. At USGS gaging stations, continuous monitors record parameters such as pH, specific conductance, water temperature, turbidity, and dissolved oxygen. By pairing these continuous measurements with periodic manual samples of target constituents (e.g., bacteria, nutrients, sediment), researchers build regression equations that estimate real-time concentrations, loads, and watershed yields.
+
+This project investigates whether nutrient surrogacy models can be developed for TMDL watersheds monitored by the USGS Pacific Islands Water Science Center (PIWSC). For nearly a decade, PIWSC has collected continuous discharge and turbidity data alongside discrete storm-flow, and more recently, baseflow samples for the following constituents: Nitrate plus nitrite (as nitrogen), Organic nitrogen (as nitrogen), Phosphorus, Total ammonia plus organic nitrogen (as nitrogen), and Total nitrogen (nitrate + nitrite + total ammonia + organic nitrogen, as nitrogen). Although other surrogacy studies rely on a broader suite of continuous parameters, PIWSC wants to evaluate the feasibility of building effective nutrient models using only the discharge and turbidity data currently available.
+
+**Methods**
+
+Two adjacent, perennial streams draining into Kāneʻohe Bay were selected because they offer the longest sampling records in controlled, residential/urbanized watersheds:
+
+- **Kaneohe Stream (USGS-16274100):** Drainage area of 5.22 square miles.
+
+- **Kawa Stream (USGS-16265000):** Drainage area of 1.13 square miles.
+
+**Dataset**
+
+Publicly available metadata and records for continuous monitors and discrete samples were retrieved from USGS servers using the dataRetrieval package in R:
+
+- **Continuous Data:** Discharge and turbidity recorded at 5-minute intervals.
+
+- **Discrete Samples:** Storm-flow samples collected via autosamplers triggered at specific gage heights, supplemented by manually collected base-flow samples.
+
+**Data Cleaning**
+
+To ensure consistency across records, the datasets were filtered and aligned using the following steps:
+
+1.  **Continuous Records:** Removed timestamps missing either a discharge or a turbidity measurement.
+
+2.  **Discrete Records:** Removed observations lacking a measured constituent value.
+
+3.  **Timestamp Alignment:** Adjusted timestamps to account for legacy sampling protocols, which required a one-minute offset to prevent overlapping timestamps when autosamplers collected simultaneous sediment and nutrient samples.
+
+4.  **Dataset Merging:** Merged continuous and discrete datasets by matching timestamps, retaining only observations where a discrete constituent sample had corresponding discharge and turbidity measurements.
+
+**Modeling Approach**
+
+Load estimation regressions are being developed and tested for phosphorus and total nitrogen using the USGS rloadest package in R. To satisfy normality assumptions, variables are natural-log transformed into the following regression structure:
+
+ln(load)=b0+b1 x ln(discharge)+ b2 x ln(turbidity)
+
+```{r}
+#Load libraries
+
+library(here)
+library(tidyverse)
+library(rloadest)
+```
+
+Load in function to create hydrograph plots
+
+```{r}
+#load function
+source(here("scripts/function.R"))
+```
+
+Load data from previous scripts written to collect the data
+
+```{r}
+#Load data
+
+kawa_discrete_filtered <- read_csv(here("data", "kawa", "processed", "kawa_discrete_filtered.csv"))
+kawa_wide <- read_csv(here("data", "kawa", "processed", "kawa_wide.csv"))
+
+
+kaneohe_discrete_filtered <- read_csv(here("data", "kaneohe", "processed", "kaneohe_discrete_filtered.csv"))
+kaneohe_wide  <- read_csv(here("data", "kaneohe", "processed", "kaneohe_wide.csv"))
+```
+
+Check continuous data - Kawa stream
+
+```{r fig-HydrographKawa}
+#| fig-height: 8
+#| fig-cap: "Hydrograph of USGS-16265000 station from 2019-2026"
+
+hydrograph_turb(kawa_wide, time, discharge_cfs, turbidity_FNU)
+ggsave(here("outputs", "hydrograph_kawa.png"))
+```
+
+Check continuous data - Kaneohe stream
+
+```{r fig-HydrographKaneohe}
+#| fig-height: 8
+#| fig-cap: "Hydrograph of USGS-16265000 station from 2017-2026"
+
+hydrograph_turb(kaneohe_wide, time, discharge_cfs, turbidity_FNU)
+ggsave(here("outputs", "hydrograph_kaneohe.png"))
+```
+
+Cleaning the discrete data frames to merge with the continuous data
+
+```{r}
+#data cleaning
+
+clean_kaneohe <- kaneohe_discrete_filtered |>
+  mutate(Activity_StartDateTime = case_when(
+    Location_Identifier == "USGS-16274100" & (minute(Activity_StartDateTime) %% 10) %in% c(1, 6) ~
+      Activity_StartDateTime - minutes(1),
+    TRUE ~ Activity_StartDateTime
+  ),
+    date = as.Date(Activity_StartDateTime),
+         timestamp = format(Activity_StartDateTime, format = "%H:%M")) |>
+  drop_na(Result_Measure) |>
+  pivot_wider(
+    id_cols = c(Location_Identifier, Activity_StartDateTime, date, timestamp),
+    names_from = Result_Characteristic,
+    values_from = Result_Measure,
+    values_fill = NA) |> 
+  rename(
+    nitrate_nitrite = "Inorganic nitrogen (nitrate and nitrite)",
+    organicN = "Organic Nitrogen",
+    phosphorus = "Phosphorus", 
+  totalN = "Nitrogen, mixed forms (NH3), (NH4), organic, (NO2) and (NO3)",
+  totalA = "Kjeldahl nitrogen",
+  time = Activity_StartDateTime,
+  monitoring_location_id = Location_Identifier
+  )
+
+
+clean_kawa <- kawa_discrete_filtered |>
+  mutate(Activity_StartDateTime = case_when(
+    Location_Identifier == "USGS-16265000" & (minute(Activity_StartDateTime) %% 10) %in% c(1, 6) ~
+      Activity_StartDateTime - minutes(1),
+    TRUE ~ Activity_StartDateTime
+  ),
+    date = as.Date(Activity_StartDateTime),
+         timestamp = format(Activity_StartDateTime, format = "%H:%M")) |>
+  drop_na(Result_Measure) |>
+  pivot_wider(
+    id_cols = c(Location_Identifier, Activity_StartDateTime, date, timestamp),
+    names_from = Result_Characteristic,
+    values_from = Result_Measure,
+    values_fill = NA) |> 
+  rename(
+    nitrate_nitrite = "Inorganic nitrogen (nitrate and nitrite)",
+    organicN = "Organic Nitrogen",
+    phosphorus = "Phosphorus", 
+    totalN = "Nitrogen, mixed forms (NH3), (NH4), organic, (NO2) and (NO3)",
+    totalA = "Kjeldahl nitrogen",
+    time = Activity_StartDateTime,
+    monitoring_location_id = Location_Identifier
+  )
+
+kawa_wide <- kawa_wide |>
+  rename(timestamp = times)
+
+kaneohe_wide <- kaneohe_wide |>
+  rename(timestamp = times)
+```
+
+Combined the datasets
+
+```{r}
+#combine discrete and continuous datasets for Kawa
+combined_kawa <- clean_kawa |>
+  left_join(
+    kawa_wide |>
+      select(time, turbidity_FNU, discharge_cfs),
+    by = "time"
+  ) |>
+  drop_na(turbidity_FNU, discharge_cfs) |>
+  arrange(time)
+
+#combine discrete and continuous datasets for Kaneohe
+combined_kaneohe <- clean_kaneohe |>
+  left_join(
+    kaneohe_wide |>
+      select(time, turbidity_FNU, discharge_cfs),
+    by = "time"
+  ) |>
+  drop_na(turbidity_FNU, discharge_cfs) |>
+  arrange(time)
+```
+
+Run the model in loadReg() gunction in rloadest
+
+```{r}
+#Run regression for Kawa, P
+
+app1 <- loadReg(phosphorus ~ log(discharge_cfs) + log(turbidity_FNU), 
+                data = combined_kawa, 
+                flow = "discharge_cfs", dates = "time", 
+                time.step = "instantaneous",
+                conc.units = "mg/L",
+                station = "Kawa Str. at Kaneohe, Oahu, HI")
+
+app1
+```
+
+In these models, the discharge coefficient is only meaningful against 1, since flow is calculated into load. At 1.117, this means the concentration slope of about 0.12 therefore the phosphorus concentration rises gradually with the discharge. For turbidity, there’s a positive effect that's consistent with particle-bound phosphorus. The residuals are consistent with normality (PPCC p = 0.15), although the serial correlation is 0.40, the second highest of the four models. The bias is low (Bp = +6.3%, PLR = 1.06), and E is 0.73. The predicted loads exceed observed loads in the distribution (25th percentile: 401 vs. 299 kg/day, median 1,010 vs. 900) and are downplay at the top (max. 3,980 vs. 4,520), therefore the model slightly overestimates typical loads and underestimates the biggest storms.
+
+```{r - fig-testPKawa}
+#| fig-cap: "Predicted versus Observed phosphorous for Kawa stream"
+
+#check obs. vs pred. for Kawa, P
+
+obs_kawa_P <- combined_kawa |>
+  filter(!is.na(phosphorus))
+
+obs_pred_kawa_P <- predConc(app1, newdata = as.data.frame(obs_kawa_P), by = "unit")|>
+  mutate(Observed = obs_kawa_P$phosphorus[seq_len(n())])   # same row order as obs
+
+ggplot(obs_pred_kawa_P, aes(x = Observed, y = Conc)) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed") +
+  geom_point(size = 2, alpha = 0.7, color = "#8B8386") +
+  scale_x_log10() + scale_y_log10() +
+  labs(x = "Observed phosphorus (mg/L)", y = "Predicted phosphorus (mg/L)") +
+  theme_classic()
+ggsave(here("outputs", "test_kawaP.png"))
+```
+
+```{r}
+#Run regression for Kaneohe_P
+
+app2 <- loadReg(phosphorus ~ log(discharge_cfs) + log(turbidity_FNU), 
+                data = combined_kaneohe, 
+                flow = "discharge_cfs", dates = "time", 
+                time.step = "instantaneous",
+                conc.units = "mg/L",
+                station = "Kaneohe Str blw Kamehameha Hwy, Oahu, HI")
+
+app2
+```
+
+The discharge coefficient is 1.278 meaning a concentration slope of about 0.28. So, concentration rises with flow more strongly in the Kaneohe stream than at Kawa. Turbidity has a coefficient of 0.468. The main concern from this model is the residual normality since the PPCC p-value is 0.0001, but the correlation itself (r = 0.965) is high.
+
+```{r fig-testPKaneohe}
+#| fig-cap: "Predicted versus Observed phosphorous for Kaneohe stream"
+
+#check obs. vs pred. for Kaneohe, P
+
+obs_kaneohe_P <- combined_kaneohe |>
+  filter(!is.na(phosphorus))
+
+obs_pred_kaneohe_P <- predConc(app2, newdata = as.data.frame(obs_kaneohe_P), by = "unit") |>
+  mutate(Observed = obs_kaneohe_P$phosphorus[seq_len(n())])   # same row order as obs
+
+ggplot(obs_pred_kaneohe_P, aes(x = Observed, y = Conc)) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed") +
+  geom_point(size = 2, alpha = 0.7, color = "#8B8386") +
+  scale_x_log10() + scale_y_log10() +
+  labs(x = "Observed phosphorus (mg/L)", y = "Predicted phosphorus (mg/L)") +
+  theme_classic()
+ggsave(here("outputs", "test_kaneoheP.png"))
+```
+
+```{r}
+#Run regression for Kawa, N
+
+app3 <- loadReg(
+  totalN ~ log(discharge_cfs) + log(turbidity_FNU),
+  data = combined_kawa |> drop_na(totalN),
+  flow = "discharge_cfs", dates = "time",
+  time.step = "instantaneous",
+  conc.units = "mg/L",
+  station = "Kawa Str. at Kaneohe, Oahu, HI")
+
+app3
+```
+
+The discharge coefficient is 0.919 meaning dilution at high flow, with a concentration slope of about -0.08 (which is to be expected). Turbidity has a coefficient of 0.414. The intercept is not significant (p = 0.53), but this has no practical consequence because the rloadest functions centers the predictors and folds in a unit-conversion constant. Residuals are consistent with normality (PPCC p = 0.48), but serial correlation is 0.41, which is the highest of the four models. The overall bias is considerably small (Bp = -6.0%, PLR = 0.94), and E is 0.77, however, it partly reflects errors that cancel out. In the model, it overestimates the 25th percentile load by about 62% (1,410 vs. 871 kg/d) and underestimates the upper tail, with a maximum of 8,420 vs. 14,900 kg/d observed.
+
+```{r fig-testNKawa}
+#| fig-cap: "Predicted versus Observed total nitrogen for Kawa stream"
+
+#check obs. vs pred. for Kawa, N
+
+obs_kawa_N <- combined_kawa |>
+  filter(!is.na(totalN))
+
+obs_pred_kawa_N <- predConc(app3, newdata = as.data.frame(obs_kawa_N), by = "unit")|>
+  mutate(Observed = obs_kawa_N$totalN[seq_len(n())])   # same row order as obs
+
+ggplot(obs_pred_kawa_N, aes(x = Observed, y = Conc)) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed") +
+  geom_point(size = 2, alpha = 0.7, color = "#104E8B") +
+  scale_x_log10() + scale_y_log10() +
+  labs(x = "Observed total nitrogen (mg/L)", y = "Predicted total nitrogen (mg/L)") +
+  theme_classic()
+ggsave(here("outputs", "test_kawaN.png"))
+```
+
+```{r}
+#Run regression for Kaneohe, N
+
+app4 <- loadReg(
+  totalN ~ log(discharge_cfs) + log(turbidity_FNU),
+  data = combined_kaneohe |> drop_na(totalN),
+  flow = "discharge_cfs", dates = "time",
+  time.step = "instantaneous",
+  conc.units = "mg/L",
+  station = "Kaneohe Str blw Kamehameha Hwy, Oahu, HI")
+
+app4
+```
+
+The discharge coefficient is 0.976, meaning the concentration has no effect from the flow and that the load scales aren’t in proportion to water volume. Turbidity has a coefficient of 0.524. The residuals are consistent with normality (PPCC p = 0.09). The bias is near zero (Bp = -1.7%, PLR = 0.98), and serial correlation is 0.31, which is the lowest of the four models. The Nash-Sutcliffe efficiency is only 0.59, the lowest of the four despite the best log-scale fit, because E is computed in untransformed load units where a few large storm loads dominate. The model underestimates the 90th percentile (8,880 vs. 10,800 kg/d), therefore missing some of the larger events.
+
+```{r fig-testNKaneohe}
+#| fig-cap: "Predicted versus Observed total nitrogen for Kaneohe stream"
+
+#check obs. vs pred. for Kaneohe, N
+
+obs_kaneohe_N <- combined_kaneohe|>
+  filter(!is.na(totalN))
+
+obs_pred_kaneohe_N <- predConc(app4, newdata = as.data.frame(obs_kaneohe_N), by = "unit")|>
+  mutate(Observed = obs_kaneohe_N$totalN[seq_len(n())])   # same row order as obs
+
+ggplot(obs_pred_kaneohe_N, aes(x = Observed, y = Conc)) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed") +
+  geom_point(size = 2, alpha = 0.7, color = "#104E8B") +
+  scale_x_log10() + scale_y_log10() +
+  labs(x = "Observed total nitrogen (mg/L)", y = "Predicted total nitrogen (mg/L)") +
+  theme_classic()
+ggsave(here("outputs", "test_kaneoheN.png"))
+```
+
+**Discussion**
+
+Overall, the four models give insight to a consistent output. Turbidity is considerably a stable predictor of load for both nutrients at both streams (coefficients 0.41 to 0.52), which is consistent with particulate-associated transport, with phosphorus being favored. However, it is rather suggestive than conclusive for nitrogen, which is often dissolved. Phosphorus concentration rises with flow at both sites, while total nitrogen is close to flow-independent, with only some dilution at Kawa. While the reported R-squared values of 94 to 96% are inflated by flow appearing on both sides of the equation, precision is a better judgment from the residual variance, which ranges from about 35% (Kaneohe N) to 54% (Kawa P). A concern to look at is the serial correlation in every model (0.31 to 0.41), since there was an issue warning related to the samples collected minutes apart. Residuals are non-normal for Kaneohe phosphorus, and the largest storm loads are poorly captured, with overprediction for Kaneohe phosphorus and underprediction for both total nitrogen models. For the future, something to look into are seasonality terms. 
+
+**References**
+
+[Transforming Data](https://rcompanion.org/handbook/I_12.html)
+
+[Hawaii Department of Health TMDLs](https://health.hawaii.gov/cwb/clean-water-branch-home-page/integrated-report-and-total-maximum-daily-loads/#Current-TMDL-Projects)
+
+Lorenz, D., Runkel, R., De Cicco, L., 2015. River load estimation, rloadest package. U.S. Geological Survey Software at. <https://github.com/USGS-R/rloadest,> Accessed date: 30 November 2026.

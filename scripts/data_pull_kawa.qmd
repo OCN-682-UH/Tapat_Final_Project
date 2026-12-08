@@ -1,0 +1,192 @@
+---
+title: "Collect Kawa stream data"
+author: "Gabby Tapat"
+format:
+  html:
+    code-fold: true              # code hidden by default, with a toggle button
+    code-summary: "Show code"    # customize the button label
+execute:
+  warning: false   # suppress warnings in chunks
+  message: false   # suppress package loading messages
+editor: visual
+---
+
+## The purpose of this document is to pull USGS-16265000 (Kawa Str. at Kaneohe, Oahu, HI) data for nutrient surrogacy modeling.
+
+```{r}
+#Load libraries 
+
+library(dataRetrieval) #USGS data tool
+library(tidyverse)
+library(strex) #looks for strings
+library(kableExtra) #creates tables for html
+library(here)
+```
+
+**Continuous records for Kawa stream gage**
+
+```{r}
+#for Kawa stream
+#pull dicrete and continuous records and general metadata for site
+
+site1 <-  "USGS-16265000"
+parameterCd <- c("00060", "63680") #00060 is discharge (cfs), 63680 is turbidity in FNU
+dataType <- "Continuous values"
+
+metadata_kawa <- read_waterdata_combined_meta(monitoring_location_id = site1,
+                                          parameter_code = parameterCd,
+                                          data_type = dataType) |>
+  select(-c(construction_date:depth_source_code, sublocation_identifier, reading_type)) |>
+  arrange(begin)
+
+metadata_kawa |>
+  select(`Station ID` = monitoring_location_number,
+         `Station Name` = monitoring_location_name,
+         `Parameter` = parameter_name,
+         `Start date` = begin,
+         `End date` = end) |>
+  kbl(escape = FALSE) |>
+  kable_styling(full_width = TRUE)
+```
+
+Create time loop for pulling continuous data from USGS servers. Query limits up to 3 years therefore getting data where turbidity starts and getting it based on each year (easier to track).
+
+```{r}
+start <- as.Date("2019-09-14")
+end <- as.Date("2026-09-16")
+
+year_range <- year(c(start, end))
+date_ranges <- as.Date(paste0(seq(from = year_range[1], 
+                                  to = year_range[2]),
+                              "-01-01"))[-1]
+starts <- c(start, date_ranges)
+ends <- c(date_ranges - 1, end)
+
+# create a data frame where each element starts at the beginning
+# of a chunk, and ends the day before the next chunk:
+time_df <- data.frame(start = starts,
+                      end = ends)
+#check
+time_df |>
+  kbl() |>
+  kable_classic() |>
+  kable_styling(full_width = TRUE) 
+```
+
+Collecting the data through iterations of the respective years.
+
+```{r}
+kawa_list <- time_df |> 
+  pmap(
+    \(start, end, ...) read_waterdata_continuous(
+      monitoring_location_id = site1, 
+      parameter_code = parameterCd    , 
+      time = c(start, end))
+  )
+
+kawa_cont <-   list_rbind(kawa_list) |>
+  write_csv(here("data", "kawa", "raw", "kawa_cont.csv"))
+saveRDS(kawa_cont, here("data", "kawa", "raw", "kawa_cont.rds"))
+```
+
+Turning the data into wide format (discharge and turbidity are aligned by times; dropping NAs)
+
+```{r}
+kawa_wide <- kawa_cont |>
+  select(monitoring_location_id, parameter_code, time, value) |>
+  pivot_wider(
+    id_cols = c(monitoring_location_id, time),
+    names_from = parameter_code,
+    values_from = value,
+    values_fill = NA
+  ) |> 
+  drop_na() |>
+  rename(
+    discharge_cfs = "00060",
+    turbidity_FNU = "63680"
+  )  |>
+  mutate(date = as.Date(time),
+         times = format(time, format = "%H:%M"))
+
+write_csv(kawa_wide, here("data", "kawa", "processed", "kawa_wide.csv"))
+saveRDS(kawa_wide, here("data", "kawa", "processed", "kawa_wide.rds"))
+
+#check
+head(kawa_wide) |>
+  kbl() |>
+  kable_classic() |>
+  kable_styling(full_width = TRUE) 
+```
+
+**Discrete nutrient records for Kawa stream gage**
+
+Looking for these specific parameters:
+
+1.  Nitrate plus nitrite as nitrogen
+
+2.  Organic nitrogen as nitrogen
+
+3.  Phosphorus as phosphorus
+
+4.  Total ammonia (NH4+ and NH3) plus organic nitrogen as nitrogen
+
+5.  Total nitrogen (nitrate + nitrite + total ammonia + organic nitrogen) as nitrogen
+
+```{r}
+#pattern recognition 
+
+keywords <- c(
+  "Nitrate plus nitrite as nitrogen, water, filtered",
+  "Organic nitrogen as nitrogen, water, unfiltered",
+  "Phosphorus as phosphorus, water, unfiltered",
+  "Total ammonia (NH4+ and NH3) plus organic nitrogen as nitrogen, water, unfiltered",
+  "Total nitrogen (nitrate + nitrite + total ammonia + organic nitrogen) as nitrogen, water, unfiltered, calculated"
+)
+
+pattern <- paste(str_escape(keywords), collapse = "|")
+```
+
+```{r}
+kawa <- summarize_waterdata_samples(site1) |>
+  select(parameter_name = characteristicUserSupplied, 
+         begin = firstActivity, end = mostRecentActivity,
+         count = resultCount) |>
+  filter(str_detect(parameter_name, pattern)) |>
+  arrange(parameter_name)
+
+kawa |>
+  select(`Parameter` = parameter_name,
+         `Start date` = begin,
+         `End date` = end,
+         `Count` = count) |>
+  kbl() |>
+  kable_classic() |>
+  kable_styling(full_width = TRUE) 
+```
+
+```{r}
+kawa_discrete <- read_waterdata_samples(
+  monitoringLocationIdentifier = site1,
+  activityMediaName = "Water",
+  characteristicGroup = c("Nutrient", "Sediment")
+) |>
+  filter(str_detect(Result_CharacteristicUserSupplied, pattern)) |>
+  write_csv(here("data", "kawa", "raw", "kawa_discrete.csv"))
+saveRDS(kawa_discrete, here("data", "kawa", "raw", "kawa_discrete.rds"))
+
+kawa_discrete_filtered <- kawa_discrete |>
+  select(c(Location_Identifier, Location_Name,
+           Activity_HydrologicCondition,
+           Activity_HydrologicEvent,
+           Result_Characteristic,
+           Result_CharacteristicUserSupplied,
+           Result_ResultDetectionCondition,
+           Result_Measure,
+           Result_MeasureUnit,
+           Activity_StartDateTime
+  )) |>
+  arrange(Result_CharacteristicUserSupplied) |>
+  write_csv(here("data", "kawa", "processed", "kawa_discrete_filtered.csv"))
+
+saveRDS(kawa_discrete_filtered, here("data", "kawa", "processed", "kawa_discrete_filtered.rds"))
+```
