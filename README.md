@@ -25,6 +25,7 @@ U.S. Geological Survey, 2026, Discrete sample data for monitoring locations USGS
 ## Repository Structure
 - /data/raw is pulled straight from USGS servers (one for continuous data and one for the discrete data)
 - /data/processed is used for the modeling.qmd (one for continuous data and one for the discrete data)
+- /images -> added a site map for the that's in the modeling.qmd (report)
 - /scripts -> data_pull_... for extracting data from USGS servers on the respective station; function.R is for the script that will be later used in the modeling.qmd 
 - /outputs -> figures saved from the modeling.qmd
 
@@ -45,6 +46,8 @@ U.S. Geological Survey, 2026, Discrete sample data for monitoring locations USGS
 │   │   ├── /processed 
 │   └── kawa_discrete_filtered.rds 
 │   └── kawa_wide.rds
+├── /images
+│   └── Layout.png
 ├── /scripts
 │   └── data_pull_kaneohe.qmd
 │   └── data_pull_kawa.qmd
