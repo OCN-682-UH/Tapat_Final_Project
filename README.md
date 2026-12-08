@@ -58,7 +58,7 @@ U.S. Geological Survey, 2026, Discrete sample data for monitoring locations USGS
 │   └── test_kawaP.png
 └── README.md    
 ```
-## How to reproduce work for outputs
+## How to reproduce work
 1. Clone this git hub repository in RStudio
 2. Load in libraries: tidyverse, here, strex, dataRetrieval (install if needed)
 3. Install rloadest package in R, see https://github.com/USGS-R/rloadest for more info. 
