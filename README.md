@@ -23,6 +23,10 @@ U.S. Geological Survey, 2026, Discrete sample data for monitoring locations USGS
 **Disclaimer:** This information is preliminary or provisional and is subject to revision. It is being provided to meet the need for timely best science. The information has not received final approval by the U.S. Geological Survey (USGS) and is provided on the condition that neither the USGS nor the U.S. Government shall be held liable for any damages resulting from the authorized or unauthorized use of the information.
 
 ## Repository Structure
+- /data -> raw is pulled straight from USGS servers (one for continuous data and one for the discrete data); processed is used for the modeling.qmd (one for continuous data and one for the discrete data)
+- /scripts -> data_pull_... for extracting data from USGS servers on the respective station; function.R is for the script that will be later used in the modeling.qmd 
+- /outputs -> figures saved from the modeling.qmd
+
 ```text
 /Tapat_Final_Project
 ├── /data
@@ -55,7 +59,9 @@ U.S. Geological Survey, 2026, Discrete sample data for monitoring locations USGS
 └── README.md    
 ```
 ## How to reproduce work for outputs
-1. Clone git hub repository in RStudio
-2. Run data_pull_kawa.qmd
-3. Run data_pull_kaneohe.qmd
-4. Run modeling.qmd
+1. Clone this git hub repository in RStudio
+2. Load in libraries: tidyverse, here, strex, dataRetrieval (install if needed)
+3. Install rloadest package in R, see https://github.com/USGS-R/rloadest for more info. 
+4. Run data_pull_kawa.qmd
+5. Run data_pull_kaneohe.qmd
+6. Run modeling.qmd
