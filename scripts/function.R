@@ -5,7 +5,7 @@
 
 hydrograph_turb <- function(data, x, y1, y2) {
   
-  # turn to long format: one row per timestamp per parameter
+  # turn to long format -> one row per timestamp per parameter
   plot_data <- data |>
     select({{x}}, discharge_cfs = {{y1}}, turbidity_FNU = {{y2}}) |>
     pivot_longer(
@@ -13,8 +13,8 @@ hydrograph_turb <- function(data, x, y1, y2) {
       names_to = "parameter",
       values_to = "value"
     ) |>
-    mutate(variable = factor(parameter, levels = c("discharge_cfs", "turbidity_FNU")))  # makes discharge on top graph
-  #create labels for the plot --> used later in function
+    mutate(variable = factor(parameter, levels = c("discharge_cfs", "turbidity_FNU")))  # makes discharge as top graph
+  #create labels for the plot -> used later in function
   plot_labels <- c(
     discharge_cfs = "Discharge (cubic feet per sec)",
     turbidity_FNU = "Turbidity (FNU)"
@@ -34,10 +34,10 @@ hydrograph_turb <- function(data, x, y1, y2) {
     labs(x = NULL, y = NULL) +
     theme_minimal() +
     theme(
-      legend.position = "none",                 # facet labels already identify each line
-      strip.placement = "outside",              # put the label outside the axis
+      legend.position = "none",                 # facet labels therefore no need legend
+      strip.placement = "outside",              # put label outside the axis
       strip.background = element_blank(),
       strip.text.y.left = element_text(angle = 90, size = 12, face = "bold"),
-      axis.text.x = element_text(angle = 45, hjust = 1)
+      axis.text.x = element_text(angle = 45, hjust = 1) #wording can fit on figure/ w/o overlap
     )
 }

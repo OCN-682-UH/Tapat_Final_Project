@@ -62,7 +62,8 @@ ln(load)=b0+b1 x ln(discharge)+ b2 x ln(turbidity)
 
 library(here)
 library(tidyverse)
-library(rloadest)
+library(rloadest) #USGS package downloaded through Github
+library(kableExtra) #creates tables for html
 ```
 
 Load in function to create hydrograph plots
@@ -111,6 +112,7 @@ Cleaning the discrete data frames to merge with the continuous data
 #data cleaning
 
 clean_kaneohe <- kaneohe_discrete_filtered |>
+  #time correction: if sample's start time falls on a minute ending in 1 or 6 (within each 10-minute block), shift the timestamp back by one minute
   mutate(Activity_StartDateTime = case_when(
     Location_Identifier == "USGS-16274100" & (minute(Activity_StartDateTime) %% 10) %in% c(1, 6) ~
       Activity_StartDateTime - minutes(1),
@@ -136,6 +138,7 @@ clean_kaneohe <- kaneohe_discrete_filtered |>
 
 
 clean_kawa <- kawa_discrete_filtered |>
+  #time correction: if sample's start time falls on a minute ending in 1 or 6 (within each 10-minute block), shift the timestamp back by one minute
   mutate(Activity_StartDateTime = case_when(
     Location_Identifier == "USGS-16265000" & (minute(Activity_StartDateTime) %% 10) %in% c(1, 6) ~
       Activity_StartDateTime - minutes(1),
@@ -177,8 +180,14 @@ combined_kawa <- clean_kawa |>
     by = "time"
   ) |>
   drop_na(turbidity_FNU, discharge_cfs) |>
-  arrange(time)
+  arrange(time) #need to arrange dataset by time
 
+head(combined_kawa) |>
+  kbl(caption = "Quick check to see if data merges for Kawa", escape = FALSE) |>
+  kable_styling(full_width = TRUE)
+```
+
+```{r}
 #combine discrete and continuous datasets for Kaneohe
 combined_kaneohe <- clean_kaneohe |>
   left_join(
@@ -187,7 +196,11 @@ combined_kaneohe <- clean_kaneohe |>
     by = "time"
   ) |>
   drop_na(turbidity_FNU, discharge_cfs) |>
-  arrange(time)
+  arrange(time) #need to arrange dataset by time
+
+head(combined_kaneohe)|>
+  kbl(caption = "Quick check to see if data merges for Kaneohe", escape = FALSE) |>
+  kable_styling(full_width = TRUE)
 ```
 
 Run the model in loadReg() gunction in rloadest
@@ -211,6 +224,7 @@ In these models, the discharge coefficient is only meaningful against 1, since f
 #| fig-cap: "Predicted versus Observed phosphorous for Kawa stream"
 
 #check obs. vs pred. for Kawa, P
+#creating a new data frame to compare values (obs vs. predicted) using predConc() then plotting to see if close to line
 
 obs_kawa_P <- combined_kawa |>
   filter(!is.na(phosphorus))
@@ -246,6 +260,7 @@ The discharge coefficient is 1.278 meaning a concentration slope of about 0.28. 
 #| fig-cap: "Predicted versus Observed phosphorous for Kaneohe stream"
 
 #check obs. vs pred. for Kaneohe, P
+#creating a new data frame to compare values (obs vs. predicted) using predConc() then plotting to see if close to line
 
 obs_kaneohe_P <- combined_kaneohe |>
   filter(!is.na(phosphorus))
@@ -282,6 +297,7 @@ The discharge coefficient is 0.919 meaning dilution at high flow, with a concent
 #| fig-cap: "Predicted versus Observed total nitrogen for Kawa stream"
 
 #check obs. vs pred. for Kawa, N
+#creating a new data frame to compare values (obs vs. predicted) using predConc() then plotting to see if close to line
 
 obs_kawa_N <- combined_kawa |>
   filter(!is.na(totalN))
@@ -300,6 +316,7 @@ ggsave(here("outputs", "test_kawaN.png"))
 
 ```{r}
 #Run regression for Kaneohe, N
+#creating a new data frame to compare values (obs vs. predicted) using predConc() then plotting to see if close to line
 
 app4 <- loadReg(
   totalN ~ log(discharge_cfs) + log(turbidity_FNU),

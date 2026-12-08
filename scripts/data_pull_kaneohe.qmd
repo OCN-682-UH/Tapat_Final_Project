@@ -13,6 +13,10 @@ editor: visual
 
 ## The purpose of this document is to pull USGS-16265000 (Kaneohe Str blw Kamehameha Hwy, Oahu, HI) data for nutrient surrogacy modeling.
 
+Data storage: created single R objects instead of csv files since they took up too much storage –\> git hub push issues.
+
+\*write_csv files are written in scripts, have to remove the \#'s in front of the pipes and write_csv() function.
+
 ```{r}
 #Load libraries 
 
@@ -143,6 +147,8 @@ keywords <- c(
 )
 
 pattern <- paste(str_escape(keywords), collapse = "|")
+
+#str_escape():escape regular expression metacharacters within a string
 ```
 
 ```{r}

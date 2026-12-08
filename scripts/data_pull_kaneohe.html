@@ -112,6 +112,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <section id="the-purpose-of-this-document-is-to-pull-usgs-16265000-kaneohe-str-blw-kamehameha-hwy-oahu-hi-data-for-nutrient-surrogacy-modeling." class="level2">
 <h2 class="anchored" data-anchor-id="the-purpose-of-this-document-is-to-pull-usgs-16265000-kaneohe-str-blw-kamehameha-hwy-oahu-hi-data-for-nutrient-surrogacy-modeling.">The purpose of this document is to pull USGS-16265000 (Kaneohe Str blw Kamehameha Hwy, Oahu, HI) data for nutrient surrogacy modeling.</h2>
+<p>Data storage: created single R objects instead of csv files since they took up too much storage –&gt; git hub push issues.</p>
+<p>*write_csv files are written in scripts, have to remove the #’s in front of the pipes and write_csv() function.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Show code</summary>
@@ -392,7 +394,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Total nitrogen (nitrate + nitrite + total ammonia + organic nitrogen) as nitrogen, water, unfiltered, calculated"</span></span>
 <span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>pattern <span class="ot">&lt;-</span> <span class="fu">paste</span>(<span class="fu">str_escape</span>(keywords), <span class="at">collapse =</span> <span class="st">"|"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>pattern <span class="ot">&lt;-</span> <span class="fu">paste</span>(<span class="fu">str_escape</span>(keywords), <span class="at">collapse =</span> <span class="st">"|"</span>)</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="co">#str_escape():escape regular expression metacharacters within a string</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 <div class="cell">
